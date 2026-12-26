@@ -1,0 +1,229 @@
+// Neueste Version sicherstellen (26.12.): Handys zeigten manchmal eine alte Startseite aus dem Zwischenspeicher.
+// Vergleicht FN_VERSION (in index.html) mit version.json auf dem Server. Alte Kopien ohne FN_VERSION laden ebenfalls neu.
+(function () {
+  if (!/(^|\.)github\.io$|^fellnest\.test$/.test(location.hostname) || !window.fetch) return;
+  var zuletzt = 0, start = Date.now();
+  function merk(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }
+  function beschaeftigt() {
+    if (Date.now() - start < 15000) return false;
+    var a = document.activeElement;
+    return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('#blatt,#fest,#box,#chat,#wasch,.tierkarte,.recht,[data-lauf]');
+  }
+  function pruefen() {
+    if (document.hidden || Date.now() - zuletzt < 60000) return;
+    zuletzt = Date.now();
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var v = j && j.v;
+      if (typeof v !== 'string' || !/^[0-9a-f]{12}$/.test(v) || v === window.FN_VERSION) return;
+      if (beschaeftigt()) { zuletzt = 0; return; }
+      var m = String(merk('fn_neu') || '').split('|');
+      if (m[0] === v && Date.now() - (+m[1] || 0) < 120000) return; // nicht im Kreis laden
+      merk('fn_neu', v + '|' + Date.now());
+      var q = new URLSearchParams(location.search); q.set('v', v);
+      var los = function () { location.replace(location.pathname + '?' + q.toString()); };
+      fetch(location.pathname, { cache: 'reload' }).then(los, los);
+    }).catch(function () {});
+  }
+  pruefen();
+  document.addEventListener('visibilitychange', pruefen);
+  window.addEventListener('pageshow', pruefen);
+  setInterval(pruefen, 120000);
+})();
+// Verbindet das Spiel mit Firebase (gleiche Funktionen wie vorher bei Claude).
+// Daten werden als Text gespeichert, weil Firestore keine verschachtelten Listen erlaubt.
+(function () {
+  var cfg = window.FIREBASE_CONFIG || {};
+  function screen(html) {
+    var o = document.getElementById('login');
+    if (!o) {
+      o = document.createElement('div'); o.id = 'login';
+      o.style.cssText = 'position:fixed;inset:0;z-index:1000;background:var(--sky);display:flex;align-items:center;justify-content:center;padding:16px';
+      document.body.appendChild(o);
+    }
+    o.innerHTML = '<div class="card" style="max-width:360px;width:100%">' + html + '</div>';
+    return o;
+  }
+  if (!cfg.projectId || cfg.projectId === 'HIER_EINSETZEN') { screen('<h3>Firebase fehlt</h3><p>Bitte die Werte in firebase-config.js eintragen.</p>'); return; }
+  if (!window.firebase) { screen('<h3>Kein Internet</h3><p>Bitte Internet einschalten.</p><button class="b" onclick="location.reload()">Nochmal versuchen</button>'); return; }
+  firebase.initializeApp(cfg);
+  var fs = firebase.firestore(), auth = firebase.auth();
+  var ERR = {
+    'auth/email-already-in-use': 'Diese E-Mail hat schon ein Konto. Tippe auf „Anmelden“.',
+    'auth/invalid-email': 'Die E-Mail-Adresse stimmt nicht.',
+    'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
+    'auth/invalid-credential': 'E-Mail oder Passwort ist falsch.',
+    'auth/wrong-password': 'E-Mail oder Passwort ist falsch.',
+    'auth/user-not-found': 'E-Mail oder Passwort ist falsch.',
+    'auth/network-request-failed': 'Keine Internetverbindung.',
+    'auth/operation-not-allowed': 'In Firebase ist „E-Mail-Adresse/Passwort“ noch nicht aktiviert.',
+    'auth/configuration-not-found': 'In Firebase ist die Anmeldung (Authentication) noch nicht eingerichtet.'
+  };
+  // Gast-Start: „Anonym“ ist in Firebase seit 26.12. eingeschaltet. Auf false setzen, um ihn wieder auszuschalten
+  var GAST_AN = true;
+  function start() {
+    var o = screen('<div style="text-align:center"><img src="logo.webp" alt="Pfotania" style="width:min(230px,64vw);height:auto;aspect-ratio:1;border-radius:32px;display:block;margin:0 auto 14px">' +
+      '<p style="margin:0 0 14px">Hol dir dein erstes Tier und kümmere dich darum. Kostenlos und ohne Anmeldung.</p></div><div id="lx" class="mut" role="status"></div>' +
+      '<button class="b big" id="g1" style="width:100%">Sofort losspielen</button>' +
+      '<button class="b o big" id="g2" style="width:100%;margin-top:8px">Ich habe schon ein Konto</button>' +
+      '<div class="mut" style="margin-top:12px;text-align:center">Es gelten unsere <a href="nutzung.html">Nutzungsbedingungen</a> und die <a href="datenschutz.html">Datenschutzerklärung</a>. <a href="impressum.html">Impressum</a></div>');
+    var g = o.querySelector('#g1');
+    g.onclick = function () {
+      g.disabled = true; g.textContent = '…';
+      auth.signInAnonymously().catch(function (e) {
+        if (/network/.test(e.code || '')) { g.disabled = false; g.textContent = 'Sofort losspielen'; o.querySelector('#lx').textContent = 'Keine Internetverbindung.'; return; }
+        form(); document.getElementById('lx').textContent = 'Das geht gerade nur mit Konto. Es ist kostenlos.';
+      });
+    };
+    o.querySelector('#g2').onclick = form;
+  }
+  // Gast legt ein Konto an: gleiche Kennung, alles bleibt erhalten
+  window.kontoSichern = function (mail, pass) {
+    var u = auth.currentUser;
+    if (!u || !mail || !pass) return Promise.reject('Bitte E-Mail und Passwort eintragen.');
+    if (!u.isAnonymous) { window.GAST = false; return Promise.resolve(); }
+    return u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(mail, pass)).then(function () { window.GAST = false; erstMail(); }, function (e) {
+      return Promise.reject(/already/.test(e.code || '') ? 'Diese E-Mail hat schon ein Konto. Nimm eine andere oder tippe unten auf „Ich habe schon ein Konto“.' : ERR[e.code] || 'Das hat nicht geklappt (' + (e.code || e.message) + ').');
+    });
+  };
+  // E-Mail bestaetigen: noetig zum Abstimmen und Verkaufen (Fenster dazu in index.html, Sperre in firestore.rules)
+  function mailSchicken() { auth.languageCode = 'de'; return auth.currentUser.sendEmailVerification(); }
+  function erstMail() { try { mailSchicken().then(function () { try { localStorage.setItem('hs_mail', Date.now()); } catch (e) {} }).catch(function () {}); } catch (e) {} }
+  window.mailOk = function () { var u = auth.currentUser; return !!(u && u.emailVerified); };
+  window.mailAdr = function () { var u = auth.currentUser; return (u && u.email) || ''; };
+  window.mailSenden = function () {
+    if (!auth.currentUser) return Promise.reject('Bitte melde dich neu an.');
+    return mailSchicken().catch(function (e) { return Promise.reject(/too-many/.test(e.code || '') ? 'Zu viele Mails. Bitte warte ein bisschen und versuch es dann noch einmal.' : ERR[e.code] || 'Das hat nicht geklappt. Prüfe dein Internet.'); });
+  };
+  // nachsehen, ob der Link angetippt wurde; danach den Ausweis fuer die Datenbank erneuern
+  window.mailPruefen = function () {
+    var u = auth.currentUser; if (!u) return Promise.resolve(false);
+    return u.reload().then(function () { u = auth.currentUser; return u && u.emailVerified ? u.getIdToken(true).then(function () { return true; }) : false; });
+  };
+  window.gastWechsel = function () {
+    window.gesperrt = true;
+    auth.signOut().then(function () { try { localStorage.removeItem('hs1'); sessionStorage.setItem('hs_form', '1'); } catch (e) {} location.reload(); })
+      .catch(function () { window.gesperrt = false; });
+  };
+  function anfang() {
+    var k = false; try { k = !!localStorage.getItem('hs_uid') || sessionStorage.getItem('hs_form') === '1'; } catch (e) {}
+    if (GAST_AN && !k) start(); else form();
+  }
+  function form() {
+    var field = 'style="width:100%;box-sizing:border-box;margin-bottom:8px;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px"';
+    var o = screen('<img src="logo.webp" alt="Pfotania" style="width:130px;height:130px;border-radius:26px;display:block;margin:0 auto 12px"><input type="text" inputmode="email" autocapitalize="off" id="lm" placeholder="E-Mail" ' + field + '>' +
+      '<input type="password" id="lp" placeholder="Passwort (mind. 6 Zeichen)" ' + field + '><div id="lx" class="mut" style="margin-bottom:8px"></div>' +
+      '<button class="b" id="l1" style="width:100%">Anmelden</button><button class="b o" id="l2" style="width:100%;margin-top:8px">Neues Konto erstellen</button>' +
+      '<button class="b o" id="l3" style="width:100%;margin-top:8px">Passwort vergessen</button>' +
+      '<div class="mut" style="margin-top:10px;text-align:center">Es gelten unsere <a href="nutzung.html">Nutzungsbedingungen</a> und die <a href="datenschutz.html">Datenschutzerklärung</a>. <a href="impressum.html">Impressum</a></div>');
+    var say = function (t) { o.querySelector('#lx').textContent = t; };
+    var mail = function () { return o.querySelector('#lm').value.trim(); };
+    var pass = function () { return o.querySelector('#lp').value; };
+    var fail = function (e) { say(ERR[e.code] || 'Das hat nicht geklappt (' + (e.code || e.message) + ').'); };
+    o.querySelector('#l1').onclick = function () { say('…'); auth.signInWithEmailAndPassword(mail(), pass()).then(function () { try { localStorage.setItem('hs_neu', '1'); } catch (e) {} }, fail); };
+    o.querySelector('#l2').onclick = function () { say('…'); auth.createUserWithEmailAndPassword(mail(), pass()).then(erstMail, fail); };
+    o.querySelector('#l3').onclick = function () {
+      auth.sendPasswordResetEmail(mail()).then(function () { say('Wenn es ein Konto gibt, kommt jetzt eine E-Mail zum Zurücksetzen.'); }).catch(fail);
+    };
+  }
+  // Jeder kann mitspielen. Nur wenn der Betreiber die Anmeldung schliesst (config/zu), muessen Neue freigeschaltet werden.
+  // Bei Fehlern (kein Netz, alte Regeln) geht es weiter; die eigentliche Sperre sitzt in firestore.rules.
+  function freigabe(uid, weiter) {
+    fs.doc('players/' + uid).get().then(function (p) {
+      if (p.exists) return weiter();
+      return fs.doc('ok/' + uid).get().then(function (f) {
+        if (f.exists) return weiter();
+        return fs.doc('config/zu').get().then(function (z) {
+          if (!z.exists) return weiter();
+          return fs.doc('antrag/' + uid).get().then(function (a) { warten(uid, a.exists); });
+        });
+      });
+    }).catch(weiter);
+  }
+  function warten(uid, gesendet) {
+    var o = screen('<h3>Die Anmeldung ist gerade geschlossen</h3><p id="wt"></p>' +
+      '<input type="text" id="wn" maxlength="24" placeholder="Dein Name" style="width:100%;box-sizing:border-box;margin-bottom:8px;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px">' +
+      '<div id="wx" class="mut" style="margin-bottom:8px"></div><button class="b" id="w1" style="width:100%">Anfrage senden</button>' +
+      '<button class="b o" id="w2" style="width:100%;margin-top:8px">Abmelden</button>');
+    var name = o.querySelector('#wn'), knopf = o.querySelector('#w1'), text = o.querySelector('#wt'), info = o.querySelector('#wx');
+    var stand = function (da) {
+      text.textContent = da ? 'Deine Anfrage ist angekommen. Sobald du freigeschaltet bist, geht es hier von selbst weiter.' : 'Neue Züchter werden gerade einzeln freigeschaltet. Schreib deinen Namen, damit man dich erkennt.';
+      name.style.display = knopf.style.display = da ? 'none' : '';
+    };
+    stand(gesendet);
+    knopf.onclick = function () {
+      var n = name.value.trim().slice(0, 24);
+      if (n.length < 2) { info.textContent = 'Bitte mindestens 2 Zeichen.'; return; }
+      if (window.boese && window.boese(n)) { info.textContent = 'Bitte ohne Schimpfwörter.'; return; }
+      if (/a\s*d\s*m\s*i\s*n/i.test(n)) { info.textContent = 'Namen mit „Admin“ sind nicht erlaubt.'; return; }
+      info.textContent = '…';
+      fs.doc('antrag/' + uid).set({ name: n, t: Date.now() }).then(function () { info.textContent = ''; stand(true); })
+        .catch(function () { info.textContent = 'Nicht gesendet. Bitte versuch es nochmal.'; });
+    };
+    o.querySelector('#w2').onclick = function () { auth.signOut().then(function () { location.reload(); }); };
+    fs.doc('ok/' + uid).onSnapshot(function (f) { if (f.exists) location.reload(); }, function () {});
+    fs.doc('config/zu').onSnapshot(function (z) { if (!z.exists && !z.metadata.fromCache) location.reload(); }, function () {});
+  }
+  var login = new Promise(function (ok) {
+    auth.onAuthStateChanged(function (u) {
+      if (!u) { if (!window.gesperrt) anfang(); return; }
+      window.GAST = !!u.isAnonymous;
+      if (u.emailVerified && u.getIdTokenResult) u.getIdTokenResult().then(function (r) { if (!r.claims.email_verified) return u.getIdToken(true); }).catch(function () {});
+      var alt = localStorage.getItem('hs_uid');
+      localStorage.setItem('hs_uid', u.uid);
+      // Anderes Konto auf demselben Handy: fremden Spielstand nicht mitnehmen
+      if (alt && alt !== u.uid) { localStorage.removeItem('hs1'); location.reload(); return; }
+      freigabe(u.uid, function () { var o = document.getElementById('login'); if (o) o.remove(); ok(u.uid); });
+    });
+  });
+  window.logout = function (btn) {
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Wirklich abmelden?'; return; }
+    var uid = auth.currentUser.uid;
+    fs.doc('data/users/' + uid + '/save').set({ j: JSON.stringify({ u: S.upd || 0, s: JSON.stringify(S) }) })
+      .then(function () { return auth.signOut(); })
+      .then(function () { localStorage.removeItem('hs1'); location.reload(); })
+      .catch(function () { btn.textContent = 'Kein Internet – nicht abgemeldet'; });
+  };
+  var wrap = function (s) {
+    return { id: s.id, exists: s.exists, data: function () { return s.exists ? JSON.parse(s.data().j) : undefined; } };
+  };
+  var pack = function (o) { return { j: JSON.stringify(o) }; };
+  var list = function (q) { return { docs: q.docs.map(wrap) }; };
+  var db = {
+    doc: function (path) {
+      var r = fs.doc(path), zu = function () { return !!window.GAST && !/^data\/users\//.test(path); }; // Gaeste schreiben nur ihren eigenen Spielstand
+      return {
+        get: function () { return r.get().then(wrap); },
+        set: function (o) { return window.gesperrt ? Promise.resolve() : zu() ? Promise.reject(new Error('gast')) : r.set(pack(o)); },
+        update: function (patch) {
+          if (window.gesperrt) return Promise.resolve();
+          if (zu()) return Promise.reject(new Error('gast'));
+          return fs.runTransaction(function (t) {
+            return t.get(r).then(function (s) {
+              if (!s.exists) throw new Error('fehlt');
+              var o = JSON.parse(s.data().j);
+              if (patch.sold && o.sold) throw new Error('schon verkauft');
+              t.set(r, pack(Object.assign(o, patch)));
+            });
+          });
+        },
+        delete: function () { return zu() ? Promise.reject(new Error('gast')) : r.delete(); }
+      };
+    },
+    collection: function (name) {
+      var c = fs.collection(name);
+      return {
+        get: function () { return c.get().then(list); },
+        onSnapshot: function (ok, fail) { return c.onSnapshot(function (q) { ok(list(q)); }, fail); }
+      };
+    }
+  };
+  window.claude = {
+    use: function (what) {
+      return login.then(function (uid) {
+        if (!uid) return null;
+        if (what === 'db') return db;
+        return { id: function () { return Promise.resolve(uid); }, isOwner: function () { return Promise.resolve(false); } };
+      });
+    }
+  };
+})();
