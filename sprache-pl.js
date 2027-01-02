@@ -2815,4 +2815,6 @@
 "Ein Fohlen bekommt jedes Talent von der Mutter oder vom Vater. Manchmal wird es eine Stufe besser (15 %) oder eine Stufe schlechter (25 %).":"Źrebię dostaje każdy talent od matki albo ojca. Czasem jest o stopień lepszy (15 %) albo o stopień gorszy (25 %).",
 "Auch gute Fürsorge und Rennpunkte (⭐) helfen, dazu kommt etwas Glück. Trächtige und dreckige Pferde dürfen nicht mitlaufen.":"Pomagają też dobra opieka i punkty wyścigowe (⭐), do tego trochę szczęścia. Konie brudne i w ciąży nie mogą biegać.",
 "15 🪙, Fohlen 5 🪙":"15 🪙, źrebięta 5 🪙",
-"ist angemeldet.":"— zgłoszono."});
+"ist angemeldet.":"— zgłoszono.",
+"Neu: Pferderennen!":"Nowość: Wyścig koni!",
+"Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Zgłoś swojego konia w „Turnieje”. Konie mają teraz talenty: wytrzymałość, szybkość i skoczność. Pomagają w wyścigu i przechodzą na źrebięta."});

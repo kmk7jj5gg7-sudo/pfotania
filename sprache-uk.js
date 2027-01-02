@@ -2815,4 +2815,6 @@
 "Ein Fohlen bekommt jedes Talent von der Mutter oder vom Vater. Manchmal wird es eine Stufe besser (15 %) oder eine Stufe schlechter (25 %).":"Лоша отримує кожен талант від матері або батька. Іноді він на рівень кращий (15 %) або на рівень гірший (25 %).",
 "Auch gute Fürsorge und Rennpunkte (⭐) helfen, dazu kommt etwas Glück. Trächtige und dreckige Pferde dürfen nicht mitlaufen.":"Допомагають також добрий догляд і бали за перегони (⭐), і ще трохи везіння. Вагітним і брудним коням бігти не можна.",
 "15 🪙, Fohlen 5 🪙":"15 🪙, лошата 5 🪙",
-"ist angemeldet.":"— заявлено."});
+"ist angemeldet.":"— заявлено.",
+"Neu: Pferderennen!":"Новинка: Кінні перегони!",
+"Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Заяви свого коня в розділі «Турніри». Тепер коні мають таланти: витривалість, швидкість і стрибучість. Вони допомагають у перегонах і передаються лошатам."});

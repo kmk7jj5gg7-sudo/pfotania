@@ -2815,4 +2815,6 @@
 "Ein Fohlen bekommt jedes Talent von der Mutter oder vom Vater. Manchmal wird es eine Stufe besser (15 %) oder eine Stufe schlechter (25 %).":"A foal gets each talent from its mother or father. Sometimes it is one level better (15%) or one level worse (25%).",
 "Auch gute Fürsorge und Rennpunkte (⭐) helfen, dazu kommt etwas Glück. Trächtige und dreckige Pferde dürfen nicht mitlaufen.":"Good care and race points (⭐) help too, plus a bit of luck. Pregnant and dirty horses may not run.",
 "15 🪙, Fohlen 5 🪙":"15 🪙, foals 5 🪙",
-"ist angemeldet.":"is entered."});
+"ist angemeldet.":"is entered.",
+"Neu: Pferderennen!":"New: Horse race!",
+"Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Enter your horse under “Tournaments”. Horses now have talents: stamina, speed and jumping. They help in the race and are passed on to the foals."});
