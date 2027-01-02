@@ -2817,4 +2817,6 @@
 "15 🪙, Fohlen 5 🪙":"15 🪙, foals 5 🪙",
 "ist angemeldet.":"is entered.",
 "Neu: Pferderennen!":"New: Horse race!",
-"Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Enter your horse under “Tournaments”. Horses now have talents: stamina, speed and jumping. They help in the race and are passed on to the foals."});
+"Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Enter your horse under “Tournaments”. Horses now have talents: stamina, speed and jumping. They help in the race and are passed on to the foals.",
+"Sie suchen ein neues Zuhause. Pferde kosten 100 🪙, alle anderen 30 🪙.":"They are looking for a new home. Horses cost 100 🪙, all others 30 🪙.",
+"Pferde, auch abgegebene":"Horses, including returned ones"});
