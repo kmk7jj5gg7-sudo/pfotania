@@ -12,7 +12,7 @@
     return doc().get().then(function (s) {
       var l = ((s.exists && s.data().subs) || []).filter(function (x) { return x.endpoint !== (dazu || {}).endpoint && x.endpoint !== weg; });
       if (dazu) { dazu.l = window.SPRACHE || 'de'; l.push(dazu); }
-      return doc().set({ subs: l.slice(-5) });
+      return doc().set({ subs: l.slice(-5) }).then(function () { try { meldeZeit = 0; melde(); } catch (e) {} }); // Profil melden, damit der Versand das neue Geraet bemerkt
     });
   }
   // merkt sich, wenn jemand selbst ausschaltet; sonst bleibt es an
