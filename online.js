@@ -227,8 +227,9 @@
   var pack = function (o) { return { j: JSON.stringify(o) }; };
   var list = function (q) { return { docs: q.docs.map(wrap).filter(function (d) { return d.data() !== undefined; }) }; };
   // Umbau fuer viele Spieler, Schritt 1 (2.1.2027): Das Handy merkt sich Zuechter und Turniere (IndexedDB) und holt nur, was seitdem
-  // geaendert wurde (Feld t = Serverzeit der letzten Aenderung). Einmal am Tag wird alles neu geholt, damit Geloeschtes verschwindet.
-  var MERK = /^(players|shows|entries|ballots)$/, TAGMS = 864e5, merkDb = null;
+  // geaendert wurde (Feld t = Serverzeit der letzten Aenderung). Einmal in der Woche wird alles neu geholt.
+  // Geloeschte und gesperrte Konten stehen mit Zeit in weg/{uid} und verschwinden damit sofort ueberall (Schritt 3).
+  var MERK = /^(players|shows|entries|ballots)$/, WOCHE = 7 * 864e5, merkDb = null;
   function lager() {
     if (!merkDb) merkDb = new Promise(function (ok, nein) {
       var r = indexedDB.open('pf-merk', 1);
@@ -242,11 +243,33 @@
   function merkSchreib(k, v) { return lager().then(function (d) { d.transaction('d', 'readwrite').objectStore('d').put(v, k); }).catch(function () {}); }
   window.merkWeg = function () { return lager().then(function (d) { d.transaction('d', 'readwrite').objectStore('d').clear(); }).catch(function () {}); };
   var merkStand = {}; window.ABRUFE = 0; // gezaehlte Abrufe der vier grossen Listen seit dem Oeffnen
+  var WEG = {}, wegNeu = [], wegAn = false;
+  function wegHoeren() {
+    if (wegAn) return; wegAn = true;
+    merkLies('weg').catch(function () { return null; }).then(function (m) {
+      var ab = 0, grenze = Date.now() - 2 * WOCHE, versuch = 0;
+      if (m && m.l) Object.keys(m.l).forEach(function (u) { if (m.l[u] > grenze) WEG[u] = m.l[u]; });
+      if (m && m.t) ab = m.t;
+      (function los() {
+        fs.collection('weg').where('t', '>', firebase.firestore.Timestamp.fromMillis(ab)).onSnapshot(function (q) {
+          q.docs.forEach(function (d) { var t = d.data().t; if (!t || !t.toMillis) return; WEG[d.id] = t.toMillis() + 1; ab = Math.max(ab, WEG[d.id]); });
+          if (!q.docs.length) return;
+          merkSchreib('weg', { t: ab, l: WEG }); wegNeu.forEach(function (f) { f(); });
+        }, function () { if (++versuch < 4) setTimeout(los, 5000 * versuch); });
+      })();
+    });
+  }
   // liefert wie ein normales onSnapshot immer die ganze Sammlung
   function gemerkt(name, ok, fail) {
     var c = fs.collection(name), docs = {}, voll = 0, ms = function (t) { return t && t.toMillis ? t.toMillis() : 0; }, sp = 0, letzte = 0, fehler = 0;
     var eins = function (id, d) { return wrap({ id: id, exists: true, ref: { parent: { id: name } }, data: function () { return d; } }); }, fertig = {};
+    // wer nach dem Loeschen wieder etwas schreibt (z. B. entsperrt), hat eine neuere Zeit und bleibt
+    var ohneWeg = function () { var n = 0; Object.keys(WEG).forEach(function (u) { if (docs[u] && docs[u].t <= WEG[u] && !(auth.currentUser && auth.currentUser.uid === u)) { delete docs[u]; delete fertig[u]; n++; } }); return n; };
+    var bereit = false;
+    wegNeu.push(function () { if (bereit && ohneWeg()) { sichern(); raus(); } });
+    wegHoeren();
     var raus = function () {
+      bereit = true; ohneWeg();
       var l = Object.keys(docs).map(function (id) { return fertig[id] || (fertig[id] = eins(id, docs[id])); }).filter(function (d) { return d.data() !== undefined; });
       merkStand[name] = l; ok({ docs: l });
     };
@@ -276,7 +299,7 @@
     };
     merkLies(name).catch(function () { return null; }).then(function (m) {
       var da = Date.now();
-      if (m && m.docs && m.voll <= da && da - m.voll < TAGMS) { docs = m.docs; voll = m.voll; hoeren(); } else alles();
+      if (m && m.docs && m.voll <= da && da - m.voll < WOCHE) { docs = m.docs; voll = m.voll; hoeren(); } else alles();
     });
     return function () {};
   }

@@ -374,7 +374,8 @@
   function sperren(u, name, danach) {
     fs.doc('bans/' + u).set({ name: name, t: Date.now() }).then(function () {
       // aus den oeffentlichen Listen nehmen
-      ['players/', 'entries/', 'ballots/', 'shows/'].forEach(function (p) { fs.doc(p + u).delete().catch(function () {}); });
+      Promise.all(['players/', 'entries/', 'ballots/', 'shows/'].map(function (p) { return fs.doc(p + u).delete().catch(function () {}); }))
+        .then(function () { return fs.doc('weg/' + u).set({ t: firebase.firestore.FieldValue.serverTimestamp() }); }).catch(function () {});
       fs.collection('market').get().then(function (q) { q.docs.forEach(function (d) { if (d.id.indexOf(u + '_') === 0) d.ref.delete(); }); }).catch(function () {});
       toast(name + ' ist gesperrt.'); if (danach) danach(); else frisch();
     }).catch(fehlt);

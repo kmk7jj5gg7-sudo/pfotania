@@ -64,6 +64,7 @@
     });
   }
   function allesLoeschen() {
+    var gast = function () { return !!window.GAST; };
     var uid = auth.currentUser.uid, weg = function (r) { return r.delete(); };
     var alle = function (q, filter) { return q.get().then(function (s) { return Promise.all(s.docs.filter(filter || function () { return true; }).map(function (d) { return weg(d.ref); })); }); };
     var meins = function (d) { return d.id.indexOf(uid + '_') === 0; };
@@ -78,6 +79,8 @@
         return Promise.all(['players/', 'entries/', 'ballots/', 'shows/'].map(function (p) { return weg(fs.doc(p + uid)); })
           .concat(['save', 'push'].map(function (n) { return weg(fs.doc('data/users/' + uid + '/' + n)); })));
       })
+      // damit das Konto sofort auf allen Handys verschwindet (nur Kennung und Zeit, nach spaetestens 14 Tagen weg)
+      .then(function () { return gast() ? null : fs.doc('weg/' + uid).set({ t: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {}); })
       .then(function () { return Promise.all(['ok/', 'antrag/', 'tester/'].map(function (p) { return weg(fs.doc(p + uid)).catch(function () {}); })); })
       // Vorschlaege, Stimmen und offene Geschenke (ohne neue Regeln einfach ueberspringen)
       .then(function () {
