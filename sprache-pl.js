@@ -2819,4 +2819,6 @@
 "Neu: Pferderennen!":"Nowość: Wyścig koni!",
 "Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Zgłoś swojego konia w „Turnieje”. Konie mają teraz talenty: wytrzymałość, szybkość i skoczność. Pomagają w wyścigu i przechodzą na źrebięta.",
 "Sie suchen ein neues Zuhause. Pferde kosten 100 🪙, alle anderen 30 🪙.":"Szukają nowego domu. Konie kosztują 100 🪙, wszystkie inne 30 🪙.",
-"Pferde, auch abgegebene":"Konie, także oddane"});
+"Pferde, auch abgegebene":"Konie, także oddane",
+"Pferd an die Tierhandlung":"Koń do sklepu zoologicznego",
+"Pferd an einen anderen Züchter":"Koń do innego hodowcy"});

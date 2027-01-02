@@ -2819,4 +2819,6 @@
 "Neu: Pferderennen!":"Новинка: Кінні перегони!",
 "Melde dein Pferd unter „Turniere“ an. Pferde haben jetzt Talente: Ausdauer, Geschwindigkeit und Sprungkraft. Sie helfen im Rennen und werden an die Fohlen vererbt.":"Заяви свого коня в розділі «Турніри». Тепер коні мають таланти: витривалість, швидкість і стрибучість. Вони допомагають у перегонах і передаються лошатам.",
 "Sie suchen ein neues Zuhause. Pferde kosten 100 🪙, alle anderen 30 🪙.":"Вони шукають нову домівку. Коні коштують 100 🪙, усі інші — 30 🪙.",
-"Pferde, auch abgegebene":"Коні, також віддані"});
+"Pferde, auch abgegebene":"Коні, також віддані",
+"Pferd an die Tierhandlung":"Кінь до зоомагазину",
+"Pferd an einen anderen Züchter":"Кінь іншому заводчику"});
