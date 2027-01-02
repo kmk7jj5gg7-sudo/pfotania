@@ -2821,4 +2821,10 @@
 "Sie suchen ein neues Zuhause. Pferde kosten 100 🪙, alle anderen 30 🪙.":"Вони шукають нову домівку. Коні коштують 100 🪙, усі інші — 30 🪙.",
 "Pferde, auch abgegebene":"Коні, також віддані",
 "Pferd an die Tierhandlung":"Кінь до зоомагазину",
-"Pferd an einen anderen Züchter":"Кінь іншому заводчику"});
+"Pferd an einen anderen Züchter":"Кінь іншому заводчику",
+"Habt ihr noch Verbesserungsvorschläge?":"Чи маєте ще пропозиції щодо покращення?",
+"Was können wir in Pfotania besser machen? Schreib einfach auf, was dir einfällt.":"Що ми можемо покращити в Pfotania? Просто напиши, що спадає на думку.",
+"Schreib hier deine Ideen auf.":"Напиши тут свої ідеї.",
+"Nein, danke":"Ні, дякую",
+"Schreib erst etwas auf.":"Спершу щось напиши.",
+"Danke für deinen Vorschlag!":"Дякуємо за твою пропозицію!"});

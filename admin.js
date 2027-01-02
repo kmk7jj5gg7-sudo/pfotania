@@ -175,13 +175,50 @@
       c.appendChild(los);
     });
   };
+  // ---- Verbesserungsvorschlaege (Arthur, 2.1.2027, 21:32): eine Frage mit Textfeld, geht bei jedem genau einmal auf. Gesehen heisst erledigt, auch beim Wegdruecken (S.vvu) ----
+  var VVU = /^\[Verbesserung\] /, vvuListe = [], vText = '', vvuJetzt = false;
+  window.verbesserungFragen = function (probe) {
+    fenster('💡 Habt ihr noch Verbesserungsvorschläge?', function (c) { offen.zuText = 'Nein, danke';
+      c.appendChild(el('div', 'mut', 'Was können wir in Pfotania besser machen? Schreib einfach auf, was dir einfällt.'));
+      var t = feld('textarea', 'Schreib hier deine Ideen auf.', 450); t.rows = 6; t.value = vText; t.oninput = function () { vText = t.value; }; t.style.marginTop = '12px'; c.appendChild(t);
+      var i = el('div', 'mut', 'Nur der Betreiber liest das. Er sieht deinen Züchternamen dazu.'); i.style.cssText = 'font-size:12.5px;margin-top:8px'; c.appendChild(i);
+      var los = knopf('Abschicken', function () {
+        var text = vText.trim().slice(0, 450);
+        if (text.length < 3) return toast('Schreib erst etwas auf.');
+        if (window.boese && boese(text)) return toast('Bitte ohne Schimpfwörter.');
+        if (probe === true) { zu(); return toast('Das war nur die Vorschau.'); }
+        los.disabled = true;
+        fs.collection('ideas').add({ from: me, name: String(S.pname || 'Züchter').slice(0, 24), text: '[Verbesserung] ' + text, t: Date.now() })
+          .then(function () { vText = ''; zu(); toast('Danke für deinen Vorschlag! 💙'); })
+          .catch(function () { los.disabled = false; toast('Das hat nicht geklappt. Prüfe dein Internet.'); });
+      });
+      c.appendChild(los);
+    });
+  };
+  function vvuSeite() {
+    fenster('💡 Verbesserungen', function (c) {
+      zurueck(c);
+      c.appendChild(el('div', 'mut', vvuListe.length ? (vvuListe.length === 1 ? '1 Antwort' : vvuListe.length + ' Antworten') : 'Noch keine Antworten. Die Frage kommt bei jedem Züchter genau einmal.'));
+      vvuListe.forEach(function (i) {
+        var box = el('div'); box.style.cssText = 'margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:10px';
+        box.appendChild(el('b', '', i.name));
+        box.appendChild(el('div', 'mut', new Date(i.t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr'));
+        var t = el('div', '', String(i.text).replace(VVU, '')); t.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px'; box.appendChild(t);
+        box.appendChild(knopf('Löschen', function () { if (confirm('Antwort wirklich löschen?')) fs.doc('ideas/' + i.id).delete().catch(fehlt); }, true));
+        c.appendChild(box);
+      });
+      c.appendChild(knopf('👁️ So sehen es die Züchter', function () { window.verbesserungFragen(true); }, true));
+    });
+  }
   // einmal von selbst, sobald kein anderes Fenster offen ist (ganz neue Zuechter: beim zweiten Einloggen, vorher haben sie noch nichts gesehen)
   var hatTier = null;
   setInterval(function () {
     if (!SYNC) return; if (hatTier === null) hatTier = (S.pets || []).length > 0;
-    if (!hatTier || S.umfA || !window.umfrageOffen() || document.hidden || offen) return;
+    var v = !S.vvu && !!me && me !== ADMIN && !window.GAST && !!S.plock;
+    if (!hatTier || !v && (vvuJetzt || S.umfA || !window.umfrageOffen()) || document.hidden || offen) return; // nie beide Umfragen hintereinander
     var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     if (document.querySelector('#login,#blatt,#fest,#box,#chat,#wasch,#nameask,#news,#agb,#anl,#kfrage,#mg,.tierkarte,.recht,[data-lauf]')) return;
+    if (v) { S.vvu = 1; vvuJetzt = true; save(); return window.verbesserungFragen(); }
     S.umfA = 1; save(); window.umfrageFragen();
   }, 1500);
   function umfrageSeite() {
@@ -223,6 +260,7 @@
       var f = offeneFotos().length;
       c.appendChild(knopf('🛠️ Fehlermeldungen' + (fehlerListe.length ? ' (' + fehlerListe.length + ')' : ''), fehlerSeite));
       c.appendChild(knopf('📝 Umfrage' + (umfListe.length ? ' (' + umfListe.length + ')' : ''), umfrageSeite));
+      c.appendChild(knopf('💡 Verbesserungen' + (vvuListe.length ? ' (' + vvuListe.length + ')' : ''), vvuSeite));
       c.appendChild(knopf('📷 Fotos prüfen' + (f ? ' (' + f + ')' : ''), fotos));
       c.appendChild(knopf('👥 Züchter: Münzen, Leckerlis, Tiere, Sperren', spieler));
       // nur die eigenen Tiere des Betreibers (sein Ja 26.12.)
@@ -472,7 +510,7 @@
   }
   function vorschlaege() {
     var daten = null;
-    var stop = fs.collection('ideas').onSnapshot(function (q) { daten = liste(q).filter(function (i) { return !i.meldung && !FEHLER.test(String(i.text)) && !UMF.test(String(i.text)) && !KONT.test(String(i.text)); }).sort(function (a, b) { return b.t - a.t; }); frisch(); }, function () { daten = []; fehlt(); frisch(); });
+    var stop = fs.collection('ideas').onSnapshot(function (q) { daten = liste(q).filter(function (i) { return !i.meldung && !FEHLER.test(String(i.text)) && !UMF.test(String(i.text)) && !VVU.test(String(i.text)) && !KONT.test(String(i.text)); }).sort(function (a, b) { return b.t - a.t; }); frisch(); }, function () { daten = []; fehlt(); frisch(); });
     fenster('💡 Vorschläge', function (c) {
       c.appendChild(knopf('‹ Zurück', function () { stop(); window.verwaltung(); }, true));
       if (!daten) return c.appendChild(el('div', 'mut', '…'));
@@ -588,6 +626,7 @@
       kontListe = liste(q).filter(function (i) { return !i.meldung && KONT.test(String(i.text)); });
       var kNeu = kontakte().reduce(function (a, k) { return Math.max(a, k.t); }, 0);
       (function sagenK() { if (!SYNC || !S.plock) return setTimeout(sagenK, 1500); if (kNeu > (S.kontS || 0)) { S.kontS = kNeu; save(); toast('✉️ Neue Kontaktanfrage. Schau in die Verwaltung.'); } })();
+      vvuListe = liste(q).filter(function (i) { return !i.meldung && VVU.test(String(i.text)); }).sort(function (a, b) { return b.t - a.t; });
       umfListe = liste(q).filter(function (i) { return !i.meldung && UMF.test(String(i.text)); }).sort(function (a, b) { return b.t - a.t; });
       var neueste = fehlerListe.length ? +fehlerListe[0].t || 0 : 0;
       (function sagen() { if (!SYNC || !S.plock) return setTimeout(sagen, 1500); if (neueste > (S.fehlS || 0)) { S.fehlS = neueste; save(); toast('🛠️ Neue Fehlermeldung. Schau in die Verwaltung.'); } })();

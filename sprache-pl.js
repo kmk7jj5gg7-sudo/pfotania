@@ -2821,4 +2821,10 @@
 "Sie suchen ein neues Zuhause. Pferde kosten 100 🪙, alle anderen 30 🪙.":"Szukają nowego domu. Konie kosztują 100 🪙, wszystkie inne 30 🪙.",
 "Pferde, auch abgegebene":"Konie, także oddane",
 "Pferd an die Tierhandlung":"Koń do sklepu zoologicznego",
-"Pferd an einen anderen Züchter":"Koń do innego hodowcy"});
+"Pferd an einen anderen Züchter":"Koń do innego hodowcy",
+"Habt ihr noch Verbesserungsvorschläge?":"Macie jeszcze pomysły na ulepszenia?",
+"Was können wir in Pfotania besser machen? Schreib einfach auf, was dir einfällt.":"Co możemy poprawić w Pfotanii? Napisz po prostu, co przychodzi ci do głowy.",
+"Schreib hier deine Ideen auf.":"Wpisz tutaj swoje pomysły.",
+"Nein, danke":"Nie, dziękuję",
+"Schreib erst etwas auf.":"Najpierw coś napisz.",
+"Danke für deinen Vorschlag!":"Dziękujemy za twój pomysł!"});

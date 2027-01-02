@@ -2821,4 +2821,10 @@
 "Sie suchen ein neues Zuhause. Pferde kosten 100 🪙, alle anderen 30 🪙.":"They are looking for a new home. Horses cost 100 🪙, all others 30 🪙.",
 "Pferde, auch abgegebene":"Horses, including returned ones",
 "Pferd an die Tierhandlung":"Horse to the pet shop",
-"Pferd an einen anderen Züchter":"Horse to another breeder"});
+"Pferd an einen anderen Züchter":"Horse to another breeder",
+"Habt ihr noch Verbesserungsvorschläge?":"Do you have any suggestions for improvement?",
+"Was können wir in Pfotania besser machen? Schreib einfach auf, was dir einfällt.":"What can we do better in Pfotania? Just write down what comes to mind.",
+"Schreib hier deine Ideen auf.":"Write your ideas here.",
+"Nein, danke":"No, thanks",
+"Schreib erst etwas auf.":"Write something first.",
+"Danke für deinen Vorschlag!":"Thank you for your suggestion!"});
