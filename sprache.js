@@ -129,7 +129,7 @@
       if (u !== t) { roh.set(n, [t, u]); n.data = u; if (G.SPR_ALLE) G.SPR_ALLE(u, t); } else if (G.SPR_OFFEN) G.SPR_OFFEN(t, n);
     };
     var ATT = ['placeholder', 'aria-label', 'title', 'alt'];
-    var att = function (e, k) { var v = e.getAttribute(k); if (!v || sperr(e)) return; var m = e['_spr_' + k]; if (m === v) return; var u = W(v); if (u !== v) { e['_spr_' + k] = u; e.setAttribute(k, u); } };
+    var att = function (e, k) { var v = e.getAttribute(k); if (!v || (e.nodeName === 'TEXTAREA' ? e.closest('[translate=no]') : sperr(e))) return; var m = e['_spr_' + k]; if (m === v) return; var u = W(v); if (u !== v) { e['_spr_' + k] = u; e.setAttribute(k, u); } };
     var baum = function (n) {
       if (n.nodeType === 3) return knoten(n); if (n.nodeType !== 1 && n.nodeType !== 9 && n.nodeType !== 11) return;
       if (n.nodeType === 1) { if (/^(SCRIPT|STYLE)$/.test(n.nodeName)) return; ATT.forEach(function (k) { if (n.hasAttribute(k)) att(n, k); }); if (n.nodeName === 'A') seite(n); }
